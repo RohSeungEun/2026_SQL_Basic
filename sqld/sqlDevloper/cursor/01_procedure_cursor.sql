@@ -1,4 +1,5 @@
-
+-- 2016/12/10 커서 학습 
+-- 참고 : SQL Developer 학습
 --- 묵시저 커서- 익명블록 생성
 -- 묵시적 커서 정보 참조 시 SQL 시작되는 속성명 참조할 수 있음.
 
@@ -69,3 +70,32 @@ END;
 
 --커서&FOR문 사용 시 커서 열고 패치 다을 필요가 없다.
 --커서&FOR문 사용 시 코드 간결화 원하는 결과 출력 가능하다.
+
+
+-- 커서 변수 사용
+-- 강한 커서 타입: REUTN 반환 타입 생략하지 않음 /커서 결과 집합 고정적임
+-- 약한 커서 타입: RETURN 반환 타입 생략함 / 커서 타입 결과 집합 유동적임
+DECLARE
+    vs_emp_name employees.emp_nae%TYPE;
+    -- 약한 커서 타입(RETURN 반환 타입 생략할 때 ) 변수 선언
+    TYPE emps_dep_curtype IS REF CURSOR;
+    -- 커서 변수 선언
+    emp_dep_curvar emp_dep_curtype;
+
+BEGIN
+    -- 커서 열기 SELECT문으로 해당 직원 아이디 조회
+    OPEN emp_dep_curvar FOR SELECT emp_name
+           FROM employees WHERE department_id = 90;
+    
+    LOOP
+        -- 커서 변수 사용으로 결과 집합 vsemp_name 할당함
+        FETCH emp_dep_curvar INTO vs_emp_name;
+        -- 패치된 로우 없으면 LOOP 탈출함 
+        EXIT WHEN emp_dep_curvar%NOTFOUND;
+        --사원명 출력
+        DBMS_OUTPUT.PUT_LINE(vs_emp_name);
+
+    END LOOP;
+END;
+
+    
