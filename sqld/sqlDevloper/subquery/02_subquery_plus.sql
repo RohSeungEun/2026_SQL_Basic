@@ -66,13 +66,13 @@ SELECT * FROM customer
 
 -- EX) FROM 절 서브 쿼리 사용
 SELECT a.customer_id, a.first_name, a.last_name, a.email,
-		         b.address_id, b.address, b.district, b.city_id, b.postal_code,
-             c.city, c.country_id,
-             d.country
-            FROM customer as a
-	            INNER JOIN address as b ON a.address_id = b.address_id
-              INNER JOIN city as c ON c.city_id = b.city_id
-              INNER JOIN country as d on c.country_id = d.country_id;
+    b.address_id, b.address, b.district, b.city_id, b.postal_code,
+    c.city, c.country_id,
+    d.country
+    FROM customer as a
+    INNER JOIN address as b ON a.address_id = b.address_id
+    INNER JOIN city as c ON c.city_id = b.city_id
+    INNER JOIN country as d on c.country_id = d.country_id;
 
 -- 1.2-3 SELECT 절 서브 쿼리 (스칼라 서브 쿼리)
 -- -SELECT 문에 사용한느 서브 쿼리
@@ -81,18 +81,16 @@ SELECT a.customer_id, a.first_name, a.last_name, a.email,
 
 -- EX) SELECT 절 서브 쿼리 사용
 SELECT a.customer_id, a.first_name, a.last_name, a.email,
-       b.address_id, b.address, b.district, b.city_id, b.postal_code,
+    b.address_id, b.address, b.district, b.city_id, b.postal_code,
     (SELECT city FROM city 
     WHERE city_id = b.city_id) as city
     FROM customer as a 
     INNER JOIN address as b ON a.address_id = b.address_id;
 
 
-
 -- * 참고
 -- 문제 : 각 부서별로 최고 급여를 받는 사원을 출력
-
--- --서브 쿼리의 결과 (department_id, max(salary)
+-- 서브 쿼리의 결과 (department_id, max(salary)
 SELECT department_id, employee_id, first_name, salary
     FROM employees
     WHERE (department_id, salary)
