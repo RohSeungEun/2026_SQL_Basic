@@ -71,3 +71,80 @@ SELECT dept.department_id, dept_department_name
     FROM employees emp 
     WHERE dept.department_id = emp.employees_id
       AND emp.salary > (SELECT AVG(salary) FROM employees));
+
+-- 추가 서브쿼리 UPDATE => MERGE문 사용으로 코드 간결화
+-- 상위부서가 기획부서(90)에 속하는 모든 사원 급여 처리 SQL
+MERGE INTO employees emp
+    USING (SELECT dept.department_id, AVG(c.salary) AS sal
+        FROM departments dept, employees emp
+        WHERE dept.parent_id = 90
+            AND dept.department_id = emp.employee_id
+        GROUP BY dept.department_id) dep
+    WHEN MATCHED THEN 
+        UPDATE SET emp.salary = dep.sal;
+
+--------------------------------------------
+-- 03. 인라인 뷰(FROM 절에 사용하는 서브쿼리)
+-- 상위부서가 기획부서(90)에 속하는 모든 사원 급여 처리 SQL
+SELECT emp.department_id, emp.emp.name, dep.department_id, dep.department_name
+    FROM employees emp, departments dep,
+    (SELECT AVG(empl.salary) AS AVG_SALARY
+        FROM departments dept, emoloyees empl,
+        WHERE dept.parent_id = 90   
+            AND dept.department_id = empl.department_id) avg
+    WHERE emp.department_id = dep.department_id
+        AND emp.salary > dep.AVG_SALARY;
+
+-- 위 변경 코드 원상태 데이터 롤백
+ROLLBACK;
+
+
+--- 추가: 복잡한 쿼리는 분할 정복하여 작성한다.
+-- 1) 최종 조회 결과 항목을 작성한다.
+-- 2) 필요 테이블과 추출할 컬럼을 정의한다.
+-- 3) 작은 단위 분할하여 쿼리 작성한다.
+-- 4) 분할된 쿼리를 바탕으로 최종 하나의 쿼리를 산출한다.
+-- 5) 결과를 검증한다.
+
+-- 1) 연도와 사원별 이탈리아 특정 나라의 매출액 구하기
+SELECT SUBSTR(sal.sales_month, 1, 4) AS years,
+    sal.employee_id, SUM(sal,amount_sold) AS amount_sold,
+    FROM sales sal, customers cust, countries country
+    WHERE sal.cust_id = cust.CUST_ID
+       AND cust.country_id = country.COUNTRY_ID
+       AND country.country_name = 'ITALY'
+    GROUP BY SUBSTR(sal.sales_month, 1, 4), sal.employee_id);
+
+--  2) 연도별 최소, 최대 매출액 산출
+SELECT years, MAX(mount_sold) AS max_sold
+    FROM (SELECT SUBSTR(sal.sales_month, 1, 4) AS years,
+            sal.employee_id, SUM(sal,amount_sold) AS amount_sold,
+            FROM sales sal, customers cust, countries country
+            WHERE sal.cust_id = cust.CUST_ID
+               AND cust.country_id = country.COUNTRY_ID
+               AND country.country_name = 'ITALY'
+        GROUP BY SUBSTR(sal.sales_month, 1, 4), sal.employee_id) K
+GROUP BY years
+ORDER BY years;
+
+-- 코드 1) + 코드 2) => 인라인 뷰 산출 
+SELECT empl.years, empl.employee_id, empl.amount_sold
+    FROM( SELECT SUBSTR(sal.sales_month, 1, 4) AS years,
+            sal.employee_id, SUM(sal,amount_sold) AS amount_sold,
+            FROM sales sal, customers cust, countries country
+            WHERE sal.cust_id = cust.CUST_ID
+               AND cust.country_id = country.COUNTRY_ID
+               AND country.country_name = 'ITALY'
+           GROUP BY SUBSTR(sal.sales_month, 1, 4), sal.employee_id) empl,
+        ( SELECT years, MAX(mount_sold) AS max_sold
+            FROM (SELECT SUBSTR(sal.sales_month, 1, 4) AS years,
+                    sal.employee_id, SUM(sal,amount_sold) AS amount_sold,
+                    FROM sales sal, customers cust, countries country
+                    WHERE sal.cust_id = cust.CUST_ID
+                       AND cust.country_id = country.COUNTRY_ID
+                       AND country.country_name = 'ITALY'
+                    GROUP BY SUBSTR(sal.sales_month, 1, 4), sal.employee_id) K
+        GROUP BY years) sale
+    WHERE empl.years = sale.years
+      AND empl.amount_sold = sale.max_sold
+    ORDER BY years);
