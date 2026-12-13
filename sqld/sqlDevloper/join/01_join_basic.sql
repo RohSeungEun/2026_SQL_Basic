@@ -17,6 +17,7 @@ SELECT emp.employee_id, emp.emp_name, emp.department_id, dept.department_id
   FROM employees emp, departments dept
   WHERE emp.employee_id = dept.department_id;
 
+--------------------------------------------
 --02. 세미조인(SEMI-JOIN)
 --정의: 서브쿼리 이용 => 서브쿼리에 존재하는 데이터만 메인 쿼리에서 추출하는 조인 방법
 --특징: IN, EXISTS 연산자를 사용한 조인.
@@ -49,6 +50,8 @@ SELECT dept.department_id, dept.department_name
   AND emp.salary > 3000
   ORDER BY dept.department_name;
 
+
+--------------------------------------------
 ---03. 안티 조인(ANTI-JOIN)
 --정의: 서브쿼리 테이블에는 없는 메인 쿼리 테이블의 데이터만 추출하는 조인 방식
 --특징: 1) NOI IN, NOT EXISTS 연산자를 사용함.
@@ -70,7 +73,9 @@ SELECT count(*) FROM employees emp
             WHERE emp.department_id = dept.department_id
             AND manger_id IS NULL);
 
---03. 셀프조인(SELF-JOIN)
+
+--------------------------------------------
+---03. 셀프조인(SELF-JOIN)
 --정의: 서로 다른 두 테이블이 아닌 동일한 테이블을 사용하여 조인하는 방법임.
 
 -- 유형1. 동일 부서번호 가진 사원 중 A사원번호가 B사원보다 작은 건 조회 쿼리
@@ -101,3 +106,64 @@ SELECT emp.employee_id, emp.first_name,
 FROM employees emp, employees man
 WHERE emp.manager_id = man.employee_id (+) -- LEFT OUTER join : (+)추가
 ORDER BY emp.employee_id;
+
+
+--------------------------------------------
+---04.외부조인
+-- (+): 조인 조건 시 데이터 없는 테이블 컬럼에 해당 기호로 붙임. 
+
+-- 외부 조인 명시점
+-- 1. 조인 대상 테이블 중 데이터가 없는 테이블 조인조건(+) 붙임.
+-- 2. 외부 조인의 조인 조건이 여러개일 시 모든 조건에 (+) 붙임.
+-- 3. 한 번에 한 테이블만 외부 조인 가능함.
+-- 4. (+)연산자 붙은 조건과 OR연산자를 같이 사용할 수 없다.
+-- 5. (+)연산자 붙은 조건과 IN연산자를 같이 사용할 수 없다.(단 IN절 포함되는 값 1개인 때 가능함.)\
+
+-- 예시(1)
+SELECT dept.department_id, dept.department_name, job.job_id, job.department_id
+  FROM departments dept, job_history job
+  WHERE dept.department_id = job.department_id (+); 
+
+--예시(2)
+SELECT emp.employee_id, emp.emp_name, job.job_id, job.department_id
+FROM employees emp, job_history job
+WHERE emp.employee_id = job.employee_id(+)
+AND emp.department_id = job.department_id(+);
+
+
+--05. 카르타시안 조인: WHERE절에 조인 조건이 없는 조인
+SELECT emp.employee_id, e.emp_name, dept.department_id, dept.department_name
+FROM employees emp, departments dept;
+
+--------------------------------------------
+---06. ANSI 조인
+-- 01) ANSI 내부 조인
+SELECT emp.employee_id, e.emp_name, dept.department_id, dept.department_name
+FROM employees emp, 
+  INNER JOIN departments dept
+    ON emp.department_id = dept.department_id
+WHERE emp.hire_date >= TO_DATE('2003-01-01','YYYY-MM-DD');
+
+SELECT emp.employee_id, e.emp_name, department_id, dept.department_name
+FROM employees emp, 
+  INNER JOIN departments dept
+  USING(department_id)
+WHERE emp.hire_date >= TO_DATE('2003-01-01','YYYY-MM-DD');
+
+-- 02) ANSI 외부 조인
+SELECT emp.employee_id, e.emp_name, job.job_id, job.department_id
+FROM employees emp, 
+  LEFT OUTER JOIN job_history job
+  ON (emp.employee_id = job.employee_id
+      AND emp.department_id = job.department_id);
+
+--------------------------------------------
+--07. CROSS JOIN(상호조인)
+-- 조인에 포함된 테이블 카티션 곱을 산출함
+-- 한쪽 테이블의 모든 행과 다른쪽 테이블의 모든 행 조인시킴, 결과 개수는 두 테이블 곱한 개수다.
+-- 각 테이블 모든 경우의 수 조합한 데이터가 필요할 경우 사용
+-- FROM 구문에 조인 조건 없는 것이 특징
+
+SELECT emp.employee_id, emp.emp_name, dept.department_id, dept.department_name
+FROM emloyees emp
+CROSS JOIN departments dept;
